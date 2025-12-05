@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 偵探事務所：阿呆 vs. 阿聰 大挑戰！</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #game-container {
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            padding: 30px;
+            border: 5px solid #4a90e2;
+        }
+
+        h1 {
+            color: #4a90e2;
+            margin-top: 0;
+        }
+
+        #cover-image {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 15px;
+            border: 3px solid #ddd;
+            margin: 10px 0 20px;
+        }
+
+        #question-image {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 15px;
+            border: 3px solid #ddd;
+            margin-bottom: 20px;
+        }
+
+        #question-text {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        #progress {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        #choices {
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .choice-btn {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 15px 20px;
+            font-size: 28px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 45%;
+            transition: transform 0.2s, background-color 0.2s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .choice-btn:hover {
+            transform: scale(1.05);
+            background-color: #357abd;
+        }
+        
+        #feedback {
+            display: none;
+            border: 3px solid;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        #feedback h2 {
+            margin-top: 0;
+        }
+        
+        #feedback.correct {
+            background-color: #e8f5e9;
+            border-color: #4caf50;
+            color: #2e7d32;
+        }
+
+        #feedback.incorrect {
+            background-color: #ffebee;
+            border-color: #f44336;
+            color: #c62828;
+        }
+
+        #explanation {
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .main-btn {
+            background-color: #f5a623;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 15px 30px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .main-btn:hover {
+            transform: scale(1.05);
+        }
+
+        #next-btn {
+            display: none;
+        }
+
+        #score-container {
+            margin-top: 10px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #start-area {
+            margin-bottom: 20px;
+        }
+
+        #player-name-input {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 2px solid #4a90e2;
+            font-size: 16px;
+            width: 70%;
+            max-width: 300px;
+            box-sizing: border-box;
+            margin-bottom: 10px;
+        }
+
+        #player-hint {
+            font-size: 14px;
+            color: #777;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>AI 偵探事務所<br>阿呆 vs. 阿聰 大挑戰！</h1>
+        <div id="score-container">分數：<span id="score">0</span></div>
+
+        <img id="cover-image" src="" alt="AI 偵探事務所封面插圖" />
+
+        <hr />
+
+        <div id="start-area">
+            <p>請輸入你的偵探代號：</p>
+            <input id="player-name-input" type="text" placeholder="例如：小聰、AI 小偵探" />
+            <div id="player-hint">（這個名字會出現在最後的挑戰結果喔！）</div>
+            <button id="start-btn" class="main-btn">開始挑戰</button>
+        </div>
+
+        <div id="game-area" style="display: none;">
+            <img id="question-image" src="" alt="題目插圖" />
+            <h2 id="question-text"></h2>
+            <div id="progress"></div>
+
+            <div id="choices">
+                <button class="choice-btn" data-choice="阿呆">🤖 阿呆</button>
+                <button class="choice-btn" data-choice="阿聰">🧠 阿聰</button>
+            </div>
+
+            <div id="feedback">
+                <h2 id="feedback-title"></h2>
+                <p id="explanation"></p>
+            </div>
+
+            <button id="next-btn" class="main-btn">下一題</button>
+        </div>
+    </div>
+
+    <script>
+        // 封面：簡單的事務所大看板
+        const COVER_IMAGE_SRC =
+            "data:image/svg+xml;utf8," +
+            encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3f2fd"/>
+      <stop offset="1" stop-color="#bbdefb"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="260" rx="30" ry="30" fill="url(#bg)"/>
+  <rect x="60" y="60" width="200" height="140" rx="20" ry="20" fill="#ffffff" stroke="#1976d2" stroke-width="4"/>
+  <circle cx="130" cy="120" r="35" fill="#90caf9"/>
+  <rect x="110" y="150" width="40" height="10" rx="5" fill="#1976d2"/>
+  <rect x="640" y="60" width="200" height="140" rx="20" ry="20" fill="#ffffff" stroke="#5d4037" stroke-width="4"/>
+  <path d="M700 155 q20-70 60 0" fill="#ffcc80" stroke="#6d4c41" stroke-width="3"/>
+  <circle cx="730" cy="115" r="24" fill="#ffe0b2" stroke="#6d4c41" stroke-width="3"/>
+  <path d="M710 110 q20-25 40 0" fill="#6d4c41"/>
+  <rect x="680" y="165" width="120" height="18" rx="9" fill="#1976d2"/>
+  <rect x="300" y="40" width="300" height="60" rx="15" ry="15" fill="#ffffffaa"/>
+  <text x="450" y="80" text-anchor="middle" font-size="28" fill="#0d47a1" font-family="sans-serif">AI 偵探事務所</text>
+  <text x="450" y="140" text-anchor="middle" font-size="22" fill="#1a237e" font-family="sans-serif">阿呆 vs. 阿聰 大挑戰</text>
+</svg>`);
+
+        // 各題客製 SVG（簡約但看得出是什麼）
+        function svgRobotVacuum() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#fff3e0"/>
+  <rect x="60" y="190" width="680" height="8" fill="#d7ccc8"/>
+  <circle cx="400" cy="120" r="78" fill="#eceff1" stroke="#90a4ae" stroke-width="8"/>
+  <circle cx="400" cy="120" r="52" fill="#cfd8dc"/>
+  <circle cx="438" cy="96" r="9" fill="#263238"/>
+  <circle cx="365" cy="146" r="7" fill="#607d8b"/>
+  <text x="400" y="235" text-anchor="middle" font-size="26" fill="#5d4037" font-family="sans-serif">掃地機器人</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgRemote() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#e8eaf6"/>
+  <rect x="330" y="40" width="140" height="180" rx="25" ry="25" fill="#303f9f"/>
+  <circle cx="400" cy="70" r="10" fill="#ef5350"/>
+  <rect x="360" y="95" width="80" height="25" rx="5" fill="#1a237e"/>
+  <circle cx="370" cy="140" r="7" fill="#c5cae9"/>
+  <circle cx="400" cy="140" r="7" fill="#c5cae9"/>
+  <circle cx="430" cy="140" r="7" fill="#c5cae9"/>
+  <circle cx="370" cy="165" r="7" fill="#c5cae9"/>
+  <circle cx="400" cy="165" r="7" fill="#c5cae9"/>
+  <circle cx="430" cy="165" r="7" fill="#c5cae9"/>
+  <text x="400" y="235" text-anchor="middle" font-size="26" fill="#283593" font-family="sans-serif">電視遙控器</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgMusicApp() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#e0f7fa"/>
+  <rect x="310" y="35" width="180" height="190" rx="30" ry="30" fill="#004d40"/>
+  <rect x="325" y="50" width="150" height="120" rx="20" ry="20" fill="#00796b"/>
+  <path d="M360 155 q0-35 0-60 l65-15 q0 30 0 70" fill="none" stroke="#ffecb3" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="360" cy="165" r="12" fill="#ffecb3"/>
+  <circle cx="425" cy="155" r="12" fill="#ffecb3"/>
+  <circle cx="400" cy="190" r="12" fill="#80cbc4"/>
+  <text x="400" y="235" text-anchor="middle" font-size="24" fill="#004d40" font-family="sans-serif">音樂推薦 App</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgCalculator() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#fffde7"/>
+  <rect x="310" y="35" width="180" height="190" rx="25" ry="25" fill="#424242"/>
+  <rect x="325" y="50" width="150" height="40" rx="8" fill="#bdbdbd"/>
+  <rect x="325" y="100" width="35" height="35" rx="6" fill="#ffcc80"/>
+  <rect x="365" y="100" width="35" height="35" rx="6" fill="#ffab91"/>
+  <rect x="405" y="100" width="35" height="35" rx="6" fill="#80cbc4"/>
+  <rect x="445" y="100" width="35" height="35" rx="6" fill="#90caf9"/>
+  <rect x="325" y="145" width="35" height="35" rx="6" fill="#eeeeee"/>
+  <rect x="365" y="145" width="35" height="35" rx="6" fill="#eeeeee"/>
+  <rect x="405" y="145" width="35" height="35" rx="6" fill="#eeeeee"/>
+  <rect x="445" y="145" width="35" height="75" rx="10" fill="#ff7043"/>
+  <text x="400" y="235" text-anchor="middle" font-size="26" fill="#5d4037" font-family="sans-serif">計算機</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgMapNav() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#e8f5e9"/>
+  <polygon points="220,70 360,40 460,80 580,50 580,190 440,220 340,180 220,210" fill="#c8e6c9" stroke="#4caf50" stroke-width="3"/>
+  <polyline points="260,90 340,120 420,90 520,130" fill="none" stroke="#2e7d32" stroke-width="4"/>
+  <circle cx="470" cy="120" r="26" fill="#ff5252"/>
+  <path d="M470 80 q25 35 0 70 q-25-35 0-70z" fill="#ff5252"/>
+  <circle cx="470" cy="120" r="10" fill="#fff"/>
+  <text x="400" y="235" text-anchor="middle" font-size="26" fill="#1b5e20" font-family="sans-serif">地圖導航</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgToaster() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#fce4ec"/>
+  <rect x="290" y="120" width="220" height="80" rx="30" ry="30" fill="#ffb74d" stroke="#f57c00" stroke-width="4"/>
+  <rect x="315" y="95" width="70" height="35" rx="10" ry="10" fill="#ffe0b2"/>
+  <rect x="415" y="95" width="70" height="35" rx="10" ry="10" fill="#ffe0b2"/>
+  <circle cx="330" cy="160" r="8" fill="#6d4c41"/>
+  <rect x="440" y="145" width="35" height="10" rx="5" fill="#6d4c41"/>
+  <text x="400" y="235" text-anchor="middle" font-size="26" fill="#bf360c" font-family="sans-serif">烤麵包機</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgSmartSpeaker() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#ede7f6"/>
+  <ellipse cx="400" cy="90" rx="70" ry="25" fill="#673ab7"/>
+  <rect x="330" y="90" width="140" height="90" rx="30" ry="30" fill="#5e35b1"/>
+  <ellipse cx="400" cy="180" rx="70" ry="25" fill="#4527a0"/>
+  <circle cx="375" cy="110" r="4" fill="#b39ddb"/>
+  <circle cx="400" cy="110" r="4" fill="#b39ddb"/>
+  <circle cx="425" cy="110" r="4" fill="#b39ddb"/>
+  <rect x="350" y="145" width="100" height="6" rx="3" fill="#311b92"/>
+  <text x="400" y="235" text-anchor="middle" font-size="26" fill="#4527a0" font-family="sans-serif">智慧音箱</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgVendingMachine() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#e0f2f1"/>
+  <rect x="290" y="40" width="220" height="180" rx="20" ry="20" fill="#00acc1"/>
+  <rect x="305" y="55" width="160" height="110" rx="8" ry="8" fill="#e0f7fa"/>
+  <rect x="312" y="60" width="30" height="30" rx="4" fill="#ffab91"/>
+  <rect x="348" y="60" width="30" height="30" rx="4" fill="#ce93d8"/>
+  <rect x="384" y="60" width="30" height="30" rx="4" fill="#fff59d"/>
+  <rect x="312" y="98" width="30" height="30" rx="4" fill="#81c784"/>
+  <rect x="348" y="98" width="30" height="30" rx="4" fill="#4fc3f7"/>
+  <rect x="384" y="98" width="30" height="30" rx="4" fill="#ffcc80"/>
+  <rect x="470" y="55" width="25" height="70" rx="6" fill="#00838f"/>
+  <circle cx="482" cy="140" r="8" fill="#004d40"/>
+  <rect x="320" y="175" width="160" height="20" rx="6" fill="#00838f"/>
+  <text x="400" y="235" text-anchor="middle" font-size="26" fill="#00695c" font-family="sans-serif">自動販賣機</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgSelfieApp() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#fff3e0"/>
+  <rect x="310" y="35" width="180" height="190" rx="30" ry="30" fill="#263238"/>
+  <rect x="325" y="50" width="150" height="135" rx="20" ry="20" fill="#ffccbc"/>
+  <circle cx="390" cy="100" r="28" fill="#ffe0b2"/>
+  <rect x="360" y="130" width="60" height="35" rx="18" ry="18" fill="#f8bbd0"/>
+  <circle cx="380" cy="90" r="5" fill="#5d4037"/>
+  <circle cx="400" cy="90" r="5" fill="#5d4037"/>
+  <path d="M382 104 q8 8 18 0" fill="none" stroke="#5d4037" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="385" cy="58" r="6" fill="#fff8e1"/>
+  <polygon points="430,55 450,40 455,60" fill="#fff8e1"/>
+  <circle cx="400" cy="200" r="10" fill="#90a4ae"/>
+  <text x="400" y="235" text-anchor="middle" font-size="24" fill="#bf360c" font-family="sans-serif">美肌自拍相機 App</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgPencilSharpener() {
+            const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260">
+  <rect width="800" height="260" rx="30" ry="30" fill="#f1f8e9"/>
+  <rect x="290" y="80" width="220" height="110" rx="20" ry="20" fill="#8bc34a"/>
+  <circle cx="360" cy="135" r="24" fill="#c5e1a5"/>
+  <circle cx="360" cy="135" r="9" fill="#455a64"/>
+  <rect x="420" y="70" width="18" height="120" rx="6" fill="#ffcc80"/>
+  <polygon points="429,40 414,70 444,70" fill="#ffb74d"/>
+  <rect x="305" y="170" width="190" height="12" rx="6" fill="#689f38"/>
+  <text x="400" y="235" text-anchor="middle" font-size="26" fill="#558b2f" font-family="sans-serif">自動削鉛筆機</text>
+</svg>`;
+            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        }
+
+        function svgRobotSpeaker() { // 其實不用，但保持 10 題邏輯一致
+            return svgSmartSpeaker();
+        }
+
+        // 題目資料
+        const questions = [
+            {
+                name: "掃地機器人",
+                image: svgRobotVacuum(),
+                correctAnswer: "阿聰",
+                explanation:
+                    "它有『五官』（感應器）能感知牆壁，會『自己動腦筋』規劃路線，還會『出手相助』把地板掃乾淨。它是聰明的阿聰！",
+            },
+            {
+                name: "電視遙控器",
+                image: svgRemote(),
+                correctAnswer: "阿呆",
+                explanation:
+                    "你按哪個按鈕，它就送出哪個訊號。它不會『學習』你愛看哪一台，也不會『自己動腦筋』。它是一個標準的阿呆！",
+            },
+            {
+                name: "音樂推薦 App（Spotify）",
+                image: svgMusicApp(),
+                correctAnswer: "阿聰",
+                explanation:
+                    "它是個『偷學大師』！會偷偷學習你喜歡的歌曲，然後『自己動腦筋』推薦新歌給你。它是超級聰明的阿聰！",
+            },
+            {
+                name: "計算機",
+                image: svgCalculator(),
+                correctAnswer: "阿呆",
+                explanation:
+                    "它只會執行「指令」，你按 1+1，它就只會給你 2。它不會學習，也不會思考，是個超級聽話的阿呆！",
+            },
+            {
+                name: "Google 地圖導航",
+                image: svgMapNav(),
+                correctAnswer: "阿聰",
+                explanation:
+                    "它有『五官』（GPS），會『學習』即時路況，還會『自己動腦筋』規劃一條最快的路給你。它絕對是個聰明的阿聰！",
+            },
+            {
+                name: "烤麵包機",
+                image: svgToaster(),
+                correctAnswer: "阿呆",
+                explanation:
+                    "它只會一個指令：『加熱』！它沒有五官，不會思考，也不會學習，是阿呆家族的元老之一！",
+            },
+            {
+                name: "智慧音箱（例如：Alexa、小愛同學）",
+                image: svgSmartSpeaker(),
+                correctAnswer: "阿聰",
+                explanation:
+                    "你跟它說話，它聽得懂你的指令，還會根據你的喜好推薦音樂、回答問題。它會『聽、想、回應』，是超有存在感的阿聰！",
+            },
+            {
+                name: "自動販賣機",
+                image: svgVendingMachine(),
+                correctAnswer: "阿呆",
+                explanation:
+                    "你投多少錢、按哪個按鈕，它就掉出哪一罐飲料。它不會記得你昨天喝什麼，也不會幫你推薦今天要喝哪一種，是很規矩的阿呆。",
+            },
+            {
+                name: "美肌自拍相機 App",
+                image: svgSelfieApp(),
+                correctAnswer: "阿聰",
+                explanation:
+                    "它會自動幫你調整膚色、磨皮、美顏，甚至會記住你常用的濾鏡風格，越用越了解你，是會偷偷學習的阿聰。",
+            },
+            {
+                name: "自動削鉛筆機",
+                image: svgPencilSharpener(),
+                correctAnswer: "阿呆",
+                explanation:
+                    "鉛筆插進去，它就開始削；拔出來，它就停下來。它只會這一招，不會學習你喜歡多尖的筆，是非常單純的阿呆。",
+            },
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let playerName = "";
+
+        const scoreEl = document.getElementById("score");
+        const gameAreaEl = document.getElementById("game-area");
+        const questionImageEl = document.getElementById("question-image");
+        const questionTextEl = document.getElementById("question-text");
+        const progressEl = document.getElementById("progress");
+        const choicesEl = document.getElementById("choices");
+        const choiceBtns = document.querySelectorAll(".choice-btn");
+        const feedbackEl = document.getElementById("feedback");
+        const feedbackTitleEl = document.getElementById("feedback-title");
+        const explanationEl = document.getElementById("explanation");
+        const nextBtn = document.getElementById("next-btn");
+
+        const startAreaEl = document.getElementById("start-area");
+        const playerNameInputEl = document.getElementById("player-name-input");
+        const startBtnEl = document.getElementById("start-btn");
+        const coverImageEl = document.getElementById("cover-image");
+
+        coverImageEl.src = COVER_IMAGE_SRC;
+
+        // 音效
+        let audioCtx = null;
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = "sine", volume = 0.2) {
+            const ctx = getAudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            const now = ctx.currentTime;
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration / 1000);
+            osc.start(now);
+            osc.stop(now + duration / 1000);
+        }
+
+        function playCorrectSound() {
+            playTone(880, 180, "triangle", 0.25);
+            setTimeout(() => playTone(1320, 180, "triangle", 0.25), 160);
+        }
+
+        function playWrongSound() {
+            playTone(220, 300, "sawtooth", 0.25);
+        }
+
+        function playEndSound() {
+            playTone(660, 220, "square", 0.3);
+            setTimeout(() => playTone(880, 220, "square", 0.3), 230);
+            setTimeout(() => playTone(990, 320, "square", 0.3), 480);
+        }
+
+        // 遊戲邏輯
+        function loadQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                endGame();
+                return;
+            }
+            const currentQuestion = questions[currentQuestionIndex];
+            questionImageEl.src = currentQuestion.image;
+            questionTextEl.textContent = currentQuestion.name;
+            progressEl.textContent = `第 ${currentQuestionIndex + 1} 題 ／ 共 ${questions.length} 題`;
+            feedbackEl.style.display = "none";
+            nextBtn.style.display = "none";
+            choicesEl.style.display = "flex";
+        }
+
+        function checkAnswer(userChoice) {
+            const currentQuestion = questions[currentQuestionIndex];
+            const isCorrect = userChoice === currentQuestion.correctAnswer;
+            choicesEl.style.display = "none";
+            feedbackEl.style.display = "block";
+            nextBtn.style.display = "inline-block";
+
+            if (isCorrect) {
+                score += 10;
+                feedbackEl.className = "correct";
+                feedbackTitleEl.textContent = "答對了，你真是個厲害的偵探！(+10 分)";
+                playCorrectSound();
+            } else {
+                feedbackEl.className = "incorrect";
+                feedbackTitleEl.textContent = "答錯了，再接再厲！";
+                playWrongSound();
+            }
+
+            scoreEl.textContent = score;
+            explanationEl.innerHTML =
+                "<strong>【解答】</strong> 正確答案是：<strong>" +
+                currentQuestion.correctAnswer +
+                "</strong>。<br><br><strong>【原因】</strong>" +
+                currentQuestion.explanation;
+        }
+
+        function getScoreLevel(score) {
+            if (score >= 90) {
+                return {
+                    level: "超級 AI 大偵探",
+                    desc: "你的眼睛比 AI 還銳利！幾乎可以一眼看穿生活中的阿呆和阿聰～",
+                };
+            } else if (score >= 70) {
+                return {
+                    level: "資深見習偵探",
+                    desc: "你已經非常了解什麼是會學習的『阿聰』，再多觀察一下生活，就能升級成大偵探！",
+                };
+            } else if (score >= 40) {
+                return {
+                    level: "新手偵探",
+                    desc: "還在適應中，但已經有不錯的直覺！下次再多想一下：它會不會自己學習、自己動腦筋？",
+                };
+            } else {
+                return {
+                    level: "需要多練習的小偵探",
+                    desc: "沒關係，偵探都是從觀察開始的！下次玩遊戲時，試著先想想：這個東西有沒有『五官』、會不會『學習』？",
+                };
+            }
+        }
+
+        function endGame() {
+            const result = getScoreLevel(score);
+            playEndSound();
+            gameAreaEl.innerHTML =
+                "<h1>遊戲結束！</h1>" +
+                "<h2>偵探 <span style='color:#4a90e2;'>" +
+                playerName +
+                "</span> 的總分是：" +
+                score +
+                " 分</h2>" +
+                "<h3>分數等級：<span style='color:#f5a623;'>" +
+                result.level +
+                "</span></h3>" +
+                "<p>" +
+                result.desc +
+                "</p>" +
+                "<p>你已經完成本次「阿呆 vs. 阿聰」大挑戰！<br>接下來，就換你在生活中當 AI 偵探，找找看還有哪些東西是阿呆、哪些是阿聰吧！</p>" +
+                "<button id='restart-btn' class='main-btn'>再玩一次</button>";
+
+            const restartBtn = document.getElementById("restart-btn");
+            restartBtn.addEventListener("click", () => window.location.reload());
+        }
+
+        startBtnEl.addEventListener("click", () => {
+            const name = playerNameInputEl.value.trim();
+            if (!name) {
+                alert("請先輸入你的偵探代號！");
+                return;
+            }
+            playerName = name;
+            startAreaEl.style.display = "none";
+            gameAreaEl.style.display = "block";
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreEl.textContent = score;
+            loadQuestion();
+        });
+
+        choiceBtns.forEach((btn) =>
+            btn.addEventListener("click", () => checkAnswer(btn.dataset.choice))
+        );
+
+        nextBtn.addEventListener("click", () => {
+            currentQuestionIndex++;
+            loadQuestion();
+        });
+    </script>
+</body>
+</html>
